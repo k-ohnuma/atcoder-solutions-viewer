@@ -23,7 +23,6 @@ type SolutionsResponse = {
 };
 
 type ProblemSection = {
-  heading: HTMLHeadingElement;
   problemId: string;
   insertAfter: Element;
 };
@@ -74,7 +73,7 @@ async function main(): Promise<void> {
 }
 
 function collectProblemSections(): ProblemSection[] {
-  return Array.from(document.querySelectorAll("h3"))
+  const sections = Array.from(document.querySelectorAll("h3"))
     .map((node) => {
       if (!(node instanceof HTMLHeadingElement)) {
         return null;
@@ -90,12 +89,18 @@ function collectProblemSections(): ProblemSection[] {
       }
 
       return {
-        heading: node,
         problemId: match[1],
         insertAfter: findInsertAfter(node),
       };
     })
     .filter((section): section is ProblemSection => section !== null);
+
+  if (sections.length > 0) {
+    return sections;
+  }
+
+  const singleProblemSection = collectSingleProblemSection();
+  return singleProblemSection ? [singleProblemSection] : [];
 }
 
 function findInsertAfter(heading: HTMLHeadingElement): Element {
@@ -108,6 +113,61 @@ function findInsertAfter(heading: HTMLHeadingElement): Element {
   }
 
   return current;
+}
+
+function collectSingleProblemSection(): ProblemSection | null {
+  const match = window.location.pathname.match(
+    /\/contests\/[^/]+\/tasks\/([a-z0-9_]+)\/editorial/i,
+  );
+  if (!match) {
+    return null;
+  }
+
+  const problemId = match[1];
+
+  const insertAfter = findSingleProblemInsertAfter(problemId);
+  if (!insertAfter) {
+    return null;
+  }
+
+  return {
+    problemId,
+    insertAfter,
+  };
+}
+
+function findSingleProblemInsertAfter(problemId: string): Element | null {
+  const container = Array.from(document.querySelectorAll(".col-sm-12")).find(
+    (node) =>
+      node.querySelector(
+        `a[href="/contests/${getContestId()}/tasks/${problemId}"]`,
+      ) !== null,
+  );
+  if (!(container instanceof HTMLElement)) {
+    return null;
+  }
+
+  const directChildren = Array.from(container.children);
+  const hrElements = directChildren.filter(
+    (child): child is HTMLHRElement => child instanceof HTMLHRElement,
+  );
+  if (hrElements.length >= 2) {
+    return hrElements[1];
+  }
+
+  const article = directChildren.find(
+    (child) => child.tagName === "UL" || child.tagName === "OL" || child.tagName === "P",
+  );
+  if (article) {
+    return article;
+  }
+
+  return container.lastElementChild;
+}
+
+function getContestId(): string {
+  const match = window.location.pathname.match(/\/contests\/([^/]+)/i);
+  return match?.[1] ?? "";
 }
 
 function createPanel(): Panel {
