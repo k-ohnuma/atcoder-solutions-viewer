@@ -271,7 +271,7 @@ async function loadSolutions(
 ): Promise<void> {
   try {
     const response = await requestJson(
-      `${APP_BASE}/api/solutions/problems?problemId=${encodeURIComponent(problemId)}&size=${PAGE_SIZE}&sortBy=${sort}`,
+      `${APP_BASE}/api/problems/${encodeURIComponent(problemId)}/solutions?size=${PAGE_SIZE}&sortBy=${sort}`,
     );
     renderSolutions(panel, response.data ?? []);
   } catch (error: unknown) {
